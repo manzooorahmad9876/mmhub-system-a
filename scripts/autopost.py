@@ -49,6 +49,13 @@ def reel_name(item):
     return hashlib.sha1(key.encode()).hexdigest()[:16] + ".mp4"
 
 
+MISSING_OK = []
+
+
+def has_video(item):
+    return not (isinstance(item, dict) and item.get("video")) or (ROOT / "assets/videos" / item["video"]).is_file()
+
+
 def check():
     errors = []
     for i, t in enumerate(CONTENT["texts"], 1):
@@ -68,7 +75,7 @@ def check():
             errors.append(f"reel {i}: offer reel caption must contain the code NEWYEAR50")
         if r.get("video"):
             if not (ROOT / "assets/videos" / r["video"]).is_file():
-                errors.append(f"reel {i}: assets/videos/{r['video']} is missing")
+                MISSING_OK.append(r["video"])
         elif len(r["title"]) > 90 or not 3 <= len(r["slides"]) <= 5 or any(len(s) > 90 for s in r["slides"]):
             errors.append(f"reel {i}: needs title <=90, 3-5 slides of <=90 characters")
     unknown = set(CFG["channels"]) - set(TEXT_CHANNELS) - set(REEL_CHANNELS)
@@ -76,6 +83,8 @@ def check():
         errors.append(f"unknown channels: {unknown}")
     if errors:
         sys.exit("\n".join(errors))
+    if MISSING_OK:
+        print(f"NOTE: {len(MISSING_OK)} videos not uploaded yet ({MISSING_OK[0]} ... {MISSING_OK[-1]}); their slots are skipped until they are in assets/videos")
     print(f"OK: {len(CONTENT['texts'])} texts, {len(CONTENT['reels'])} reels")
 
 
@@ -86,6 +95,8 @@ def render_window():
     # Pages replaces the whole site, so include everything Buffer may still need to fetch.
     for due, i, item in slots("reels"):
         if NOW - timedelta(days=2) <= due <= NOW + timedelta(days=7):
+            if not has_video(item):
+                continue
             target = out / "reels" / reel_name(item)
             if item.get("video"):
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -181,6 +192,8 @@ def post(dry, draft):
         for due, _, item in upcoming:
             if queued >= (1 if draft else QUEUE_CAP):
                 break
+            if kind == "reels" and not has_video(item):
+                continue  # video not uploaded yet
             if kind == "reels" and OFFER_LAST and isinstance(item, dict) and item.get("offer") \
                     and due.astimezone(ZoneInfo(CFG["timezone"])).date() > OFFER_LAST:
                 continue  # never promote the sale after it ends
