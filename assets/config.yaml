@@ -1,0 +1,9 @@
+timezone: America/New_York   # US Eastern; all times below are US Eastern
+start_date: 2026-12-21          # day 1 of content.yaml
+text_times: ["07:30", "10:30", "13:30", "16:30", "20:30"]
+reel_times: ["08:00", "12:30", "19:00"]
+# Buffer free = 3 channels. Also supported: threads, facebook, youtube
+channels: [tiktok, instagram, facebook]
+handle: "@mmhub1"             # shown on every reel
+youtube_category_id: "22"       # People & Blogs
+offer_last_day: 2027-01-04   # last day offer reels may post (code ends Jan 5)
